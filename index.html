@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Meta Tags pour le partage -->
+    <title>Expertise Hydrogéologique - Diagnostic de Perméabilité</title>
+    <meta name="description" content="Outil d'aide à la décision pour le diagnostic de perméabilité géologique basé sur les notices du BRGM.">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .result-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .keyword-chip {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin: 2px;
+            text-transform: capitalize;
+        }
+        @media print {
+            .no-print { display: none; }
+            .print-only { display: block; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans text-slate-900">
+
+    <div class="max-w-4xl mx-auto py-8 px-4">
+        <!-- Header -->
+        <header class="mb-8 text-center no-print">
+            <div class="inline-block bg-blue-600 text-white p-3 rounded-2xl mb-4 shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                </svg>
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-800">Expertise Hydrogéologique</h1>
+            <p class="text-slate-500 font-medium">Analyseur Lithologique - Référentiel Loire-Atlantique (44)</p>
+        </header>
+
+        <main class="space-y-6">
+            <!-- Entrée de données -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 no-print">
+                <div class="flex justify-between items-center mb-4">
+                    <label for="formationInput" class="text-sm font-bold text-slate-700 uppercase tracking-wide">
+                        Description de la formation (InfoTerre / BSS)
+                    </label>
+                    <span class="text-xs text-slate-400">Analyse sémantique assistée</span>
+                </div>
+                
+                <textarea 
+                    id="formationInput" 
+                    class="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:ring-4 focus:ring-blue-100 focus:border-blue-500 outline-none transition text-slate-700 leading-relaxed"
+                    rows="4" 
+                    placeholder="Collez ici la description lithologique..."
+                ></textarea>
+                
+                <div class="flex flex-wrap gap-3 mt-6">
+                    <button onclick="analyser()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg shadow-blue-200 transition transform active:scale-95 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
+                        </svg>
+                        Lancer le diagnostic
+                    </button>
+                    <button onclick="reinitialiser()" class="bg-white border border-slate-200 text-slate-500 font-semibold py-3 px-6 rounded-xl hover:bg-slate-50 transition">
+                        Réinitialiser
+                    </button>
+                </div>
+            </div>
+
+            <!-- Résultats -->
+            <div id="resultContainer" class="hidden result-card bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <div id="resultHeader" class="p-5 text-white font-bold text-center text-xl tracking-wide uppercase"></div>
+                
+                <div class="p-8">
+                    <div class="mb-8">
+                        <h3 class="text-xs font-black text-slate-400 uppercase mb-3 flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            Synthèse du diagnostic
+                        </h3>
+                        <p id="resultText" class="text-xl text-slate-800 font-medium leading-relaxed italic"></p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 pt-8 border-t border-slate-100">
+                        <div class="bg-green-50/50 p-4 rounded-xl">
+                            <h4 class="text-xs font-bold text-green-700 uppercase mb-3 flex items-center">
+                                <span class="w-2 h-2 bg-green-500 rounded-full mr-2"></span>
+                                Éléments Drainants
+                            </h4>
+                            <div id="keywordsP" class="flex flex-wrap min-h-[24px]"></div>
+                        </div>
+                        <div class="bg-red-50/50 p-4 rounded-xl">
+                            <h4 class="text-xs font-bold text-red-700 uppercase mb-3 flex items-center">
+                                <span class="w-2 h-2 bg-red-500 rounded-full mr-2"></span>
+                                Éléments de Blocage
+                            </h4>
+                            <div id="keywordsI" class="flex flex-wrap min-h-[24px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- Actions de partage -->
+                    <div class="mt-8 pt-6 border-t border-slate-100 flex justify-end gap-3 no-print">
+                        <button onclick="window.print()" class="text-sm font-bold text-slate-500 hover:text-blue-600 transition flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                            </svg>
+                            Exporter en PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="mt-12 no-print">
+            <div class="bg-slate-800 rounded-2xl p-8 text-white">
+                <h4 class="text-lg font-bold mb-4 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Aide au diagnostic régional (44)
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-300">
+                    <p>
+                        <strong class="text-white">Contexte de socle :</strong> En Loire-Atlantique, le substratum gneissique ou granitique est imperméable sauf en zone fracturée (ex: Sillon de Bretagne).
+                    </p>
+                    <p>
+                        <strong class="text-white">Altérites :</strong> La perméabilité se situe souvent dans la "frange d'arénisation" (roche décomposée) mentionnée comme "arène" ou "altérite".
+                    </p>
+                </div>
+            </div>
+            <p class="text-center text-slate-400 text-xs mt-8 italic">
+                Outil basé sur le rapport BRGM/RP-55703-FR (Carte harmonisée 44). <br>
+                Usage informatif : ne remplace pas une étude de sol par un bureau d'études géotechniques.
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        const dict = {
+            permeables: [
+                "sable", "gravier", "galet", "alluvion", "calcaire", "craie", 
+                "fissuré", "karst", "gré", "cailloutis", "perméable", "éboulis", 
+                "altérite", "colluvion", "épandage", "fracturé", "faille", "filon",
+                "quartzite", "arène", "fissuration", "poreux"
+            ],
+            impermeables: [
+                "argile", "marne", "limon", "silt", "schiste", "glaise", 
+                "marmorisé", "compact", "cristallin", "ardoise", "micacé", 
+                "phyllade", "pélite", "imperméable", "dense", "induré", 
+                "silicification", "dalle", "silicifié", "cimenté", "gneiss",
+                "micaschiste", "granite", "roche saine", "massif", "ardoisiers",
+                "kaolinisé", "altération argileuse"
+            ]
+        };
+
+        function analyser() {
+            const input = document.getElementById('formationInput').value.trim().toLowerCase();
+            const resultContainer = document.getElementById('resultContainer');
+            
+            if (!input) return;
+
+            const foundP = dict.permeables.filter(word => input.includes(word));
+            const foundI = dict.impermeables.filter(word => input.includes(word));
+
+            const scoreP = foundP.length;
+            const scoreI = foundI.length;
+
+            let status = "";
+            let colorClass = "";
+            let detail = "";
+
+            const isFractured = input.includes("fracturé") || input.includes("fissuré") || input.includes("faille") || input.includes("fissuration");
+            const isCrystalline = input.includes("gneiss") || input.includes("granite") || input.includes("micaschiste") || input.includes("schiste");
+
+            if (input.includes("induré") || input.includes("silicification") || input.includes("dalle") || input.includes("silicifié")) {
+                status = "Formation Imperméable (Indurée)";
+                colorClass = "bg-red-700 shadow-red-100";
+                detail = "La silicification ou l'induration transforme la roche en une dalle compacte interdisant toute circulation d'eau matricielle.";
+            } 
+            else if (isCrystalline && isFractured) {
+                status = "Perméabilité de Fracture";
+                colorClass = "bg-sky-600 shadow-blue-100";
+                detail = "Bien que le substratum soit compact, la présence de fractures ou de fissures crée des drains locaux permettant la circulation de l'eau.";
+            }
+            else if (scoreP > scoreI) {
+                if (foundI.some(word => ["argile", "marne", "silt", "limon"].includes(word))) {
+                    status = "Perméabilité Mixte / Limitée";
+                    colorClass = "bg-amber-500 shadow-orange-100";
+                    detail = "Formation hétérogène : les éléments drainants sont colmatés par une matrice fine (argile/limon). Circulation lente.";
+                } else {
+                    status = "Formation Perméable";
+                    colorClass = "bg-emerald-600 shadow-green-100";
+                    detail = "Diagnostic favorable : la lithologie décrite présente les caractéristiques d'un bon réservoir aquifère.";
+                }
+            } 
+            else if (scoreI > scoreP || (scoreI > 0 && scoreP === 0)) {
+                status = "Formation Imperméable";
+                colorClass = "bg-rose-600 shadow-red-100";
+                detail = "Diagnostic défavorable : la prédominance de matériaux fins ou d'une roche massive saine indique une barrière étanche.";
+            } 
+            else {
+                status = "Diagnostic Indéterminé";
+                colorClass = "bg-slate-500";
+                detail = "La description ne permet pas de trancher. Vérifiez si la formation est en zone fracturée ou si elle présente une altération meuble.";
+            }
+
+            document.getElementById('resultHeader').innerText = status;
+            document.getElementById('resultHeader').className = `p-5 text-white font-bold text-center text-xl tracking-wide uppercase ${colorClass}`;
+            document.getElementById('resultText').innerText = detail;
+            
+            renderChips('keywordsP', foundP, 'bg-emerald-100 text-emerald-700 border border-emerald-200');
+            renderChips('keywordsI', foundI, 'bg-rose-100 text-rose-700 border border-rose-200');
+
+            resultContainer.classList.remove('hidden');
+            resultContainer.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function renderChips(containerId, list, classes) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            if (list.length === 0) {
+                container.innerHTML = '<span class="text-xs italic text-slate-400">Aucun indicateur identifié</span>';
+                return;
+            }
+            list.forEach(word => {
+                const span = document.createElement('span');
+                span.className = `keyword-chip ${classes}`;
+                span.innerText = word;
+                container.appendChild(span);
+            });
+        }
+
+        function reinitialiser() {
+            document.getElementById('formationInput').value = '';
+            document.getElementById('resultContainer').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    </script>
+</body>
+</html>
